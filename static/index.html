@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Gemini ChatGPT Clone</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #050816;
+      color: #f9fafb;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      max-width: 900px;
+      width: 100%;
+      border-radius: 16px;
+      background: radial-gradient(circle at top left, #1e293b, #020617);
+      box-shadow: 0 25px 60px rgba(0,0,0,.6);
+      overflow: hidden;
+    }
+    header {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(148,163,184,0.4);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to right, #0f172a, #020617);
+    }
+    header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header h1 span.logo {
+      width: 22px; height: 22px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 20% 20%, #22d3ee, #6366f1, #a855f7);
+      box-shadow: 0 0 12px rgba(59,130,246,.8);
+    }
+    header small {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    #chat {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.assistant { justify-content: flex-start; }
+
+    .bubble {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg-row.user .bubble {
+      background: linear-gradient(to right, #22c55e, #16a34a);
+      color: #ecfdf5;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-row.assistant .bubble {
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(148,163,184,0.35);
+      border-bottom-left-radius: 4px;
+    }
+
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .avatar.user {
+      background: linear-gradient(to right, #22c55e, #16a34a);
+      color: #ecfdf5;
+    }
+    .avatar.assistant {
+      background: radial-gradient(circle at 20% 20%, #22d3ee, #6366f1, #a855f7);
+      color: #e5e7eb;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      padding: 8px 16px;
+      border-top: 1px solid rgba(148,163,184,0.35);
+      background: rgba(2,6,23,0.95);
+    }
+    .toolbar button {
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.5);
+      background: rgba(15,23,42,0.9);
+      color: #e5e7eb;
+      cursor: pointer;
+    }
+    .toolbar button.active {
+      border-color: #22c55e;
+      background: rgba(21,128,61,0.2);
+    }
+
+    form {
+      padding: 10px 16px 14px;
+      border-top: 1px solid rgba(148,163,184,0.3);
+      background: rgba(2,6,23,0.98);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.5);
+      padding: 10px 14px;
+      font-size: 14px;
+      background: rgba(15,23,42,0.95);
+      color: #f9fafb;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 1px rgba(99,102,241,0.5);
+    }
+    button.send {
+      border-radius: 999px;
+      border: none;
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      background: linear-gradient(to right, #6366f1, #22d3ee);
+      color: #0b1120;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      height: 40px;
+    }
+    button.send:disabled {
+      opacity: .6;
+      cursor: default;
+    }
+
+    .generated-image {
+      max-width: 260px;
+      margin-top: 6px;
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.4);
+      display: block;
+    }
+
+    .status {
+      font-size: 11px;
+      color: #9ca3af;
+      padding-left: 16px;
+      padding-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1><span class="logo"></span> Gemini Chat</h1>
+        <small>Simple ChatGPT-like UI · Gemini free API</small>
+      </div>
+    </header>
+
+    <div id="chat"></div>
+    <div class="status" id="status"></div>
+
+    <div class="toolbar">
+      <button id="mode-chat" class="active" type="button">💬 Chat mode</button>
+      <button id="mode-image" type="button">🖼 Image mode</button>
+    </div>
+
+    <form id="form">
+      <textarea id="input" rows="1" placeholder="Type a message or image prompt..."></textarea>
+      <button class="send" type="submit">
+        <span id="send-label">Send</span> ➤
+      </button>
+    </form>
+  </div>
+
+  <script>
+    const API_BASE = ""; // same origin: /api/chat & /api/image
+
+    const chatEl = document.getElementById("chat");
+    const inputEl = document.getElementById("input");
+    const formEl = document.getElementById("form");
+    const statusEl = document.getElementById("status");
+    const modeChatBtn = document.getElementById("mode-chat");
+    const modeImageBtn = document.getElementById("mode-image");
+    const sendLabel = document.getElementById("send-label");
+
+    let mode = "chat"; // "chat" or "image"
+    let messages = [];
+
+    function addMessage(role, content, imageBase64 = null) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${role}`;
+
+      const avatar = document.createElement("div");
+      avatar.className = `avatar ${role}`;
+      avatar.textContent = role === "user" ? "U" : "G";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = content;
+
+      row.appendChild(role === "assistant" ? avatar : bubble);
+      row.appendChild(role === "assistant" ? bubble : avatar);
+
+      if (imageBase64) {
+        const img = document.createElement("img");
+        img.className = "generated-image";
+        img.src = "data:image/png;base64," + imageBase64;
+        bubble.appendChild(img);
+      }
+
+      chatEl.appendChild(row);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function setLoading(isLoading) {
+      formEl.querySelector("button.send").disabled = isLoading;
+      statusEl.textContent = isLoading
+        ? (mode === "chat" ? "Gemini is thinking..." : "Gemini is generating an image...")
+        : "";
+    }
+
+    // Mode switching
+    modeChatBtn.onclick = () => {
+      mode = "chat";
+      modeChatBtn.classList.add("active");
+      modeImageBtn.classList.remove("active");
+      sendLabel.textContent = "Send";
+      inputEl.placeholder = "Type a message...";
+    };
+
+    modeImageBtn.onclick = () => {
+      mode = "image";
+      modeImageBtn.classList.add("active");
+      modeChatBtn.classList.remove("active");
+      sendLabel.textContent = "Generate";
+      inputEl.placeholder = "Describe the image you want...";
+    };
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      if (mode === "chat") {
+        messages.push({ role: "user", content: text });
+        addMessage("user", text);
+      } else {
+        addMessage("user", text);
+      }
+
+      inputEl.value = "";
+      setLoading(true);
+
+      try {
+        if (mode === "chat") {
+          const res = await fetch(API_BASE + "/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages }),
+          });
+          const data = await res.json();
+          const reply = data.reply ?? "(no reply)";
+          messages.push({ role: "assistant", content: reply });
+          addMessage("assistant", reply);
+        } else {
+          const res = await fetch(API_BASE + "/api/image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: text }),
+          });
+          const data = await res.json();
+          if (data.image_base64) {
+            addMessage("assistant", "Here is your image:", data.image_base64);
+          } else {
+            addMessage("assistant", "No image was generated.");
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        addMessage("assistant", "Error talking to the server.");
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // autofocus
+    inputEl.focus();
+  </script>
+</body>
+</html>
