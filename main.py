@@ -403,5 +403,123 @@ async def chat_with_attachments(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+from apscheduler.schedulers.background import BackgroundScheduler
+from datetime import datetime
+import smtplib
+from email.mime.text import MIMEText
+import json
+
+scheduler = BackgroundScheduler()
+scheduler.start()
+
+SENDER_EMAIL =  "mostafa19500mahmoud@gmail.com"
+SENDER_PASS = "xtgszidceekzleyw"
+
+
+def send_email(to, subject, body):
+    msg = MIMEText(body)
+    msg["From"] = SENDER_EMAIL
+    msg["To"] = to
+    msg["Subject"] = subject
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        server.login(SENDER_EMAIL, SENDER_PASS)
+        server.sendmail(SENDER_EMAIL, to, msg.as_string())
+
+from datetime import datetime, timedelta
+
+from datetime import datetime, timedelta
+import re, json
+
+@app.post("/api/reminder")
+async def create_reminder(data: dict):
+    try:
+        user_text = data.get("instruction")
+        user_email = data.get("email")
+
+        completion = _openai_client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a strict JSON parser. "
+                        "Return ONLY valid JSON with keys: task (string) and datetime (ISO 8601 string). "
+                        "Example: {\"task\": \"call Ahmed\", \"datetime\": \"2025-11-10T14:30:00\"}"
+                    ),
+                },
+                {"role": "user", "content": user_text},
+            ],
+        )
+
+        parsed = completion.choices[0].message.content.strip()
+        print("🔍 OpenAI returned:", parsed)
+
+
+        match = re.search(r"\{.*\}", parsed, re.DOTALL)
+        if not match:
+            raise ValueError("Model did not return JSON.")
+        reminder = json.loads(match.group())
+
+        task = reminder.get("task", "unspecified task")
+        when_str = reminder.get("datetime")
+        when = datetime.fromisoformat(when_str) if when_str else datetime.now() + timedelta(minutes=1)
+
+        if when < datetime.now():
+            when = datetime.now() + timedelta(minutes=1)
+
+        scheduler.add_job(
+            send_email,
+            "date",
+            run_date=when,
+            args=[user_email, f"Reminder: {task}", f"Don't forget: {task}"],
+        )
+
+        return {"ok": True, "scheduled_for": when.isoformat(), "task": task}
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
+
+
+class FineTuneMemory:
+    def __init__(self):
+        self.examples = [
+        ]
+
+    def add_example(self, input_text, expected_output):
+        self.examples.append({"input": input_text, "output": expected_output})
+
+    def generate(self, prompt: str) -> str:
+        if not self.examples:
+            return "No examples yet. Please add some examples first."
+        context = "\n".join([f"Q: {e['input']}\nA: {e['output']}" for e in self.examples])
+        comp = _openai_client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": f"You are trained on these examples:\n{context}\nUse them to answer new questions in similar style."},
+                {"role": "user", "content": prompt}
+            ]
+        )
+        return comp.choices[0].message.content.strip()
+
+
+fine_tune_memory = FineTuneMemory()
+
+
+@app.post("/api/finetune/add")
+def add_example(data: dict):
+    fine_tune_memory.add_example(data["input"], data["output"])
+    return {"ok": True, "count": len(fine_tune_memory.examples)}
+
+@app.post("/api/finetune/ask")
+def ask_example(data: dict):
+    reply = fine_tune_memory.generate(data["prompt"])
+    return {"reply": reply}
+
+
 # ---- واجهة الويب ----
 app.mount("/", StaticFiles(directory="static", html=True), name="static")

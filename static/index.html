@@ -1,475 +1,631 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>Gemini ChatGPT Clone</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #050816;
-      color: #f9fafb;
-      display: flex;
-      justify-content: center;
-      align-items: stretch;
-      min-height: 100vh;
-      padding: 16px;
-    }
-    .app {
-      display: flex;
-      flex-direction: column;
-      max-width: 900px;
-      width: 100%;
-      border-radius: 16px;
-      background: radial-gradient(circle at top left, #1e293b, #020617);
-      box-shadow: 0 25px 60px rgba(0,0,0,.6);
-      overflow: hidden;
-    }
-    header {
-      padding: 12px 16px;
-      border-bottom: 1px solid rgba(148,163,184,0.4);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: linear-gradient(to right, #0f172a, #020617);
-    }
-    header h1 {
-      font-size: 18px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    header h1 span.logo {
-      width: 22px; height: 22px;
-      border-radius: 999px;
-      background: radial-gradient(circle at 20% 20%, #22d3ee, #6366f1, #a855f7);
-      box-shadow: 0 0 12px rgba(59,130,246,.8);
-    }
-    header small {
-      font-size: 11px;
-      color: #94a3b8;
-    }
-    #chat {
-      flex: 1;
-      padding: 16px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .msg-row {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-    }
-    .msg-row.user { justify-content: flex-end; }
-    .msg-row.assistant { justify-content: flex-start; }
+  <head>
+    <meta charset="utf-8" />
+    <title>Gemini ChatGPT Clone</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: #050816;
+        color: #f9fafb;
+        display: flex;
+        justify-content: center;
+        align-items: stretch;
+        min-height: 100vh;
+        padding: 16px;
+      }
+      .app {
+        display: flex;
+        flex-direction: column;
+        max-width: 900px;
+        width: 100%;
+        border-radius: 16px;
+        background: radial-gradient(circle at top left, #1e293b, #020617);
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+      }
+      header {
+        padding: 12px 16px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.4);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(to right, #0f172a, #020617);
+      }
+      header h1 {
+        font-size: 18px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      header h1 span.logo {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        background: radial-gradient(
+          circle at 20% 20%,
+          #22d3ee,
+          #6366f1,
+          #a855f7
+        );
+        box-shadow: 0 0 12px rgba(59, 130, 246, 0.8);
+      }
+      header small {
+        font-size: 11px;
+        color: #94a3b8;
+      }
+      #chat {
+        flex: 1;
+        padding: 16px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .msg-row {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+      }
+      .msg-row.user {
+        justify-content: flex-end;
+      }
+      .msg-row.assistant {
+        justify-content: flex-start;
+      }
+      .bubble {
+        max-width: 75%;
+        padding: 10px 14px;
+        border-radius: 18px;
+        font-size: 14px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+      .msg-row.user .bubble {
+        background: linear-gradient(to right, #22c55e, #16a34a);
+        color: #ecfdf5;
+        border-bottom-right-radius: 4px;
+      }
+      .msg-row.assistant .bubble {
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-bottom-left-radius: 4px;
+      }
+      .avatar {
+        width: 26px;
+        height: 26px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+      .avatar.user {
+        background: linear-gradient(to right, #22c55e, #16a34a);
+        color: #ecfdf5;
+      }
+      .avatar.assistant {
+        background: radial-gradient(
+          circle at 20% 20%,
+          #22d3ee,
+          #6366f1,
+          #a855f7
+        );
+        color: #e5e7eb;
+      }
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        padding: 8px 16px;
+        border-top: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(2, 6, 23, 0.95);
+      }
+      .toolbar button {
+        flex: 0 0 auto;
+        padding: 6px 10px;
+        font-size: 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        background: rgba(15, 23, 42, 0.9);
+        color: #e5e7eb;
+        cursor: pointer;
+      }
+      .toolbar button.active {
+        border-color: #22c55e;
+        background: rgba(21, 128, 61, 0.2);
+      }
+      form {
+        padding: 10px 16px 14px;
+        border-top: 1px solid rgba(148, 163, 184, 0.3);
+        background: rgba(2, 6, 23, 0.98);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      textarea {
+        flex: 1;
+        resize: none;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        padding: 10px 14px;
+        font-size: 14px;
+        background: rgba(15, 23, 42, 0.95);
+        color: #f9fafb;
+        outline: none;
+        min-height: 40px;
+        max-height: 160px;
+      }
+      textarea:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.5);
+      }
+      button.send {
+        border-radius: 999px;
+        border: none;
+        padding: 0 16px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        background: linear-gradient(to right, #6366f1, #22d3ee);
+        color: #0b1120;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        height: 40px;
+      }
+      button.send:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .attach-btn {
+        height: 40px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: transparent;
+        color: #e5e7eb;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        cursor: pointer;
+      }
+      .generated-image {
+        max-width: 260px;
+        margin-top: 6px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        display: block;
+      }
+      .status {
+        font-size: 11px;
+        color: #9ca3af;
+        padding-left: 16px;
+        padding-bottom: 6px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(2, 6, 23, 0.6);
+        border-radius: 999px;
+        padding: 4px 8px;
+        font-size: 12px;
+        margin-right: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div>
+          <h1><span class="logo"></span> Gemini Chat</h1>
+          <small>Chat · Image · RAG · Reminder · Finetune</small>
+        </div>
+      </header>
 
-    .bubble {
-      max-width: 75%;
-      padding: 10px 14px;
-      border-radius: 18px;
-      font-size: 14px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-    }
-    .msg-row.user .bubble {
-      background: linear-gradient(to right, #22c55e, #16a34a);
-      color: #ecfdf5;
-      border-bottom-right-radius: 4px;
-    }
-    .msg-row.assistant .bubble {
-      background: rgba(15,23,42,0.9);
-      border: 1px solid rgba(148,163,184,0.35);
-      border-bottom-left-radius: 4px;
-    }
+      <div id="chat"></div>
+      <div class="status" id="status"></div>
 
-    .avatar {
-      width: 26px;
-      height: 26px;
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      flex-shrink: 0;
-    }
-    .avatar.user {
-      background: linear-gradient(to right, #22c55e, #16a34a);
-      color: #ecfdf5;
-    }
-    .avatar.assistant {
-      background: radial-gradient(circle at 20% 20%, #22d3ee, #6366f1, #a855f7);
-      color: #e5e7eb;
-    }
-
-    .toolbar {
-      display: flex;
-      gap: 8px;
-      padding: 8px 16px;
-      border-top: 1px solid rgba(148,163,184,0.35);
-      background: rgba(2,6,23,0.95);
-    }
-    .toolbar button {
-      flex: 0 0 auto;
-      padding: 6px 10px;
-      font-size: 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(148,163,184,0.5);
-      background: rgba(15,23,42,0.9);
-      color: #e5e7eb;
-      cursor: pointer;
-    }
-    .toolbar button.active {
-      border-color: #22c55e;
-      background: rgba(21,128,61,0.2);
-    }
-
-    form {
-      padding: 10px 16px 14px;
-      border-top: 1px solid rgba(148,163,184,0.3);
-      background: rgba(2,6,23,0.98);
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    textarea {
-      flex: 1;
-      resize: none;
-      border-radius: 999px;
-      border: 1px solid rgba(148,163,184,0.5);
-      padding: 10px 14px;
-      font-size: 14px;
-      background: rgba(15,23,42,0.95);
-      color: #f9fafb;
-      outline: none;
-      min-height: 40px;
-      max-height: 160px;
-    }
-    textarea:focus {
-      border-color: #6366f1;
-      box-shadow: 0 0 0 1px rgba(99,102,241,0.5);
-    }
-    button.send {
-      border-radius: 999px;
-      border: none;
-      padding: 0 16px;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      background: linear-gradient(to right, #6366f1, #22d3ee);
-      color: #0b1120;
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      height: 40px;
-    }
-    button.send:disabled {
-      opacity: .6;
-      cursor: default;
-    }
-    .attach-btn {
-      height: 40px;
-      padding: 0 12px;
-      border-radius: 999px;
-      background: transparent;
-      color: #e5e7eb;
-      border: 1px solid rgba(148,163,184,0.5);
-      cursor: pointer;
-    }
-    .generated-image {
-      max-width: 260px;
-      margin-top: 6px;
-      border-radius: 14px;
-      border: 1px solid rgba(148,163,184,0.4);
-      display: block;
-    }
-
-    .status {
-      font-size: 11px;
-      color: #9ca3af;
-      padding-left: 16px;
-      padding-bottom: 6px;
-    }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border: 1px solid rgba(148,163,184,0.35);
-      background: rgba(2,6,23,0.6);
-      border-radius: 999px;
-      padding: 4px 8px;
-      font-size: 12px;
-      margin-right: 6px;
-    }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <header>
-      <div>
-        <h1><span class="logo"></span> Gemini Chat</h1>
-        <small>Simple ChatGPT-like UI · Gemini free API</small>
+      <div class="toolbar">
+        <button id="mode-chat" class="active" type="button">💬 Chat</button>
+        <button id="mode-image" type="button">🖼 Image</button>
+        <button id="mode-rag" type="button">📄 RAG</button>
+        <button id="mode-reminder" type="button">⏰ Reminder</button>
+        <button id="mode-finetune" type="button">🧠 Finetune</button>
       </div>
-    </header>
 
-    <div id="chat"></div>
-    <div class="status" id="status"></div>
+      <!-- RAG uploader -->
+      <div
+        id="rag-uploader"
+        style="
+          display: none;
+          padding: 10px 16px;
+          border-top: 1px solid rgba(148, 163, 184, 0.35);
+          background: rgba(2, 6, 23, 0.95);
+        "
+      >
+        <input type="file" id="rag-file" />
+        <button
+          id="rag-upload-btn"
+          class="send"
+          type="button"
+          style="height: 32px; padding: 0 12px"
+        >
+          Index file
+        </button>
+        <small
+          id="rag-upload-status"
+          class="status"
+          style="padding-left: 8px"
+        ></small>
+      </div>
 
-    <div class="toolbar">
-      <button id="mode-chat" class="active" type="button">💬 Chat mode</button>
-      <button id="mode-image" type="button">🖼 Image mode</button>
-      <button id="mode-rag" type="button">📄 RAG mode</button>
+      <!-- Reminder Section -->
+      <div
+        id="reminder-section"
+        style="
+          display: none;
+          padding: 10px 16px;
+          border-top: 1px solid rgba(148, 163, 184, 0.35);
+          background: rgba(2, 6, 23, 0.95);
+        "
+      >
+        <input
+          id="reminder-email"
+          type="email"
+          placeholder="Your email"
+          style="width: 250px; padding: 6px; border-radius: 6px"
+        />
+        <small
+          id="reminder-status"
+          class="status"
+          style="padding-left: 8px"
+        ></small>
+      </div>
+
+      <!-- Finetune Section -->
+      <div
+        id="finetune-section"
+        style="
+          display: none;
+          padding: 10px 16px;
+          border-top: 1px solid rgba(148, 163, 184, 0.35);
+          background: rgba(2, 6, 23, 0.95);
+        "
+      >
+        <input
+          id="fine-input"
+          placeholder="Example question"
+          style="width: 220px; padding: 6px; border-radius: 6px"
+        />
+        <input
+          id="fine-output"
+          placeholder="Expected answer"
+          style="width: 220px; padding: 6px; border-radius: 6px"
+        />
+        <button
+          id="fine-add"
+          class="send"
+          style="height: 32px; padding: 0 10px"
+        >
+          Add Example
+        </button>
+        <small id="fine-status" class="status"></small>
+      </div>
+
+      <form id="form">
+        <input id="file-input" type="file" multiple style="display: none" />
+        <button id="attach-btn" type="button" class="attach-btn">📎</button>
+        <textarea
+          id="input"
+          rows="1"
+          placeholder="Type a message..."
+        ></textarea>
+        <button class="send" type="submit">
+          <span id="send-label">Send</span> ➤
+        </button>
+      </form>
     </div>
 
-    <!-- RAG uploader (shown only in RAG mode) -->
-    <div id="rag-uploader" style="display:none; padding:10px 16px; border-top:1px solid rgba(148,163,184,0.35); background: rgba(2,6,23,0.95);">
-      <input type="file" id="rag-file" />
-      <button id="rag-upload-btn" class="send" type="button" style="height:32px; padding:0 12px;">Index file</button>
-      <small id="rag-upload-status" class="status" style="padding-left:8px;"></small>
-    </div>
+    <script>
+      const API_BASE = "";
+      const chatEl = document.getElementById("chat");
+      const inputEl = document.getElementById("input");
+      const formEl = document.getElementById("form");
+      const statusEl = document.getElementById("status");
+      const sendLabel = document.getElementById("send-label");
 
-    <form id="form">
-      <!-- hidden file input for chat attachments -->
-      <input id="file-input" type="file" multiple style="display:none" />
-      <button id="attach-btn" type="button" class="attach-btn" aria-label="Attach files">📎</button>
+      const modeChatBtn = document.getElementById("mode-chat");
+      const modeImageBtn = document.getElementById("mode-image");
+      const modeRagBtn = document.getElementById("mode-rag");
+      const modeReminderBtn = document.getElementById("mode-reminder");
+      const modeFinetuneBtn = document.getElementById("mode-finetune");
 
-      <textarea id="input" rows="1" placeholder="Type a message or image prompt..."></textarea>
-      <button class="send" type="submit">
-        <span id="send-label">Send</span> ➤
-      </button>
-    </form>
-  </div>
+      const ragWrap = document.getElementById("rag-uploader");
+      const ragFile = document.getElementById("rag-file");
+      const ragUploadBtn = document.getElementById("rag-upload-btn");
+      const ragUploadStatus = document.getElementById("rag-upload-status");
 
-  <script>
-    const API_BASE = ""; // same origin: /api/chat, /api/image, /api/rag/*
+      const reminderSection = document.getElementById("reminder-section");
+      const reminderEmail = document.getElementById("reminder-email");
+      const reminderStatus = document.getElementById("reminder-status");
 
-    const chatEl = document.getElementById("chat");
-    const inputEl = document.getElementById("input");
-    const formEl = document.getElementById("form");
-    const statusEl = document.getElementById("status");
-    const modeChatBtn = document.getElementById("mode-chat");
-    const modeImageBtn = document.getElementById("mode-image");
-    const modeRagBtn = document.getElementById("mode-rag");
-    const sendLabel = document.getElementById("send-label");
+      const finetuneSection = document.getElementById("finetune-section");
+      const fineInput = document.getElementById("fine-input");
+      const fineOutput = document.getElementById("fine-output");
+      const fineAdd = document.getElementById("fine-add");
+      const fineStatus = document.getElementById("fine-status");
 
-    // RAG elements
-    const ragWrap = document.getElementById("rag-uploader");
-    const ragFile = document.getElementById("rag-file");
-    const ragUploadBtn = document.getElementById("rag-upload-btn");
-    const ragUploadStatus = document.getElementById("rag-upload-status");
+      const fileInput = document.getElementById("file-input");
+      const attachBtn = document.getElementById("attach-btn");
+      let pendingFiles = [];
+      let mode = "chat";
+      let messages = [];
 
-    // Chat attachments
-    const fileInput = document.getElementById("file-input");
-    const attachBtn = document.getElementById("attach-btn");
-    let pendingFiles = [];
-
-    let mode = "chat"; // "chat" | "image" | "rag"
-    let messages = [];
-
-    function addMessage(role, content, imageBase64 = null) {
-      const row = document.createElement("div");
-      row.className = `msg-row ${role}`;
-
-      const avatar = document.createElement("div");
-      avatar.className = `avatar ${role}`;
-      avatar.textContent = role === "user" ? "U" : "G";
-
-      const bubble = document.createElement("div");
-      bubble.className = "bubble";
-      bubble.textContent = content;
-
-      row.appendChild(role === "assistant" ? avatar : bubble);
-      row.appendChild(role === "assistant" ? bubble : avatar);
-
-      if (imageBase64) {
-        const img = document.createElement("img");
-        img.className = "generated-image";
-        img.src = "data:image/png;base64," + imageBase64;
-        bubble.appendChild(img);
+      function addMessage(role, content, imageBase64 = null) {
+        const row = document.createElement("div");
+        row.className = `msg-row ${role}`;
+        const avatar = document.createElement("div");
+        avatar.className = `avatar ${role}`;
+        avatar.textContent = role === "user" ? "U" : "G";
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = content;
+        row.appendChild(role === "assistant" ? avatar : bubble);
+        row.appendChild(role === "assistant" ? bubble : avatar);
+        if (imageBase64) {
+          const img = document.createElement("img");
+          img.className = "generated-image";
+          img.src = "data:image/png;base64," + imageBase64;
+          bubble.appendChild(img);
+        }
+        chatEl.appendChild(row);
+        chatEl.scrollTop = chatEl.scrollHeight;
       }
 
-      chatEl.appendChild(row);
-      chatEl.scrollTop = chatEl.scrollHeight;
-    }
-
-    function setLoading(isLoading) {
-      formEl.querySelector("button.send").disabled = isLoading;
-      statusEl.textContent = isLoading
-        ? (mode === "chat"
+      function setLoading(isLoading) {
+        formEl.querySelector("button.send").disabled = isLoading;
+        statusEl.textContent = isLoading
+          ? mode === "chat"
             ? "Gemini is thinking..."
             : mode === "image"
-              ? "Gemini is generating an image..."
-              : "RAG is searching your files...")
-        : "";
-    }
+            ? "Generating image..."
+            : mode === "rag"
+            ? "Searching your files..."
+            : mode === "reminder"
+            ? "Setting reminder..."
+            : "Processing..."
+          : "";
+      }
 
-    // Mode switching
-    modeChatBtn.onclick = () => {
-      mode = "chat";
-      modeChatBtn.classList.add("active");
-      modeImageBtn.classList.remove("active");
-      modeRagBtn.classList.remove("active");
-      sendLabel.textContent = "Send";
-      inputEl.placeholder = "Type a message...";
-      ragWrap.style.display = "none";
-      statusEl.textContent = pendingFiles.length ? `Attached ${pendingFiles.length} file(s).` : "";
-    };
+      modeChatBtn.onclick = () => {
+        mode = "chat";
+        [
+          modeChatBtn,
+          modeImageBtn,
+          modeRagBtn,
+          modeReminderBtn,
+          modeFinetuneBtn,
+        ].forEach((b) => b.classList.remove("active"));
+        modeChatBtn.classList.add("active");
+        sendLabel.textContent = "Send";
+        inputEl.placeholder = "Type a message...";
+        ragWrap.style.display = "none";
+        reminderSection.style.display = "none";
+        finetuneSection.style.display = "none";
+      };
+      modeImageBtn.onclick = () => {
+        mode = "image";
+        [
+          modeChatBtn,
+          modeImageBtn,
+          modeRagBtn,
+          modeReminderBtn,
+          modeFinetuneBtn,
+        ].forEach((b) => b.classList.remove("active"));
+        modeImageBtn.classList.add("active");
+        sendLabel.textContent = "Generate";
+        inputEl.placeholder = "Describe the image...";
+        ragWrap.style.display = "none";
+        reminderSection.style.display = "none";
+        finetuneSection.style.display = "none";
+      };
+      modeRagBtn.onclick = () => {
+        mode = "rag";
+        [
+          modeChatBtn,
+          modeImageBtn,
+          modeRagBtn,
+          modeReminderBtn,
+          modeFinetuneBtn,
+        ].forEach((b) => b.classList.remove("active"));
+        modeRagBtn.classList.add("active");
+        sendLabel.textContent = "Ask RAG";
+        inputEl.placeholder = "Ask about your files...";
+        ragWrap.style.display = "block";
+        reminderSection.style.display = "none";
+        finetuneSection.style.display = "none";
+      };
+      modeReminderBtn.onclick = () => {
+        mode = "reminder";
+        [
+          modeChatBtn,
+          modeImageBtn,
+          modeRagBtn,
+          modeReminderBtn,
+          modeFinetuneBtn,
+        ].forEach((b) => b.classList.remove("active"));
+        modeReminderBtn.classList.add("active");
+        sendLabel.textContent = "Set Reminder";
+        inputEl.placeholder = "e.g., Remind me to call Ahmed at 9pm";
+        ragWrap.style.display = "none";
+        reminderSection.style.display = "block";
+        finetuneSection.style.display = "none";
+      };
+      modeFinetuneBtn.onclick = () => {
+        mode = "finetune";
+        [
+          modeChatBtn,
+          modeImageBtn,
+          modeRagBtn,
+          modeReminderBtn,
+          modeFinetuneBtn,
+        ].forEach((b) => b.classList.remove("active"));
+        modeFinetuneBtn.classList.add("active");
+        sendLabel.textContent = "Ask Finetuned";
+        inputEl.placeholder = "Ask based on examples...";
+        ragWrap.style.display = "none";
+        reminderSection.style.display = "none";
+        finetuneSection.style.display = "block";
+      };
 
-    modeImageBtn.onclick = () => {
-      mode = "image";
-      modeImageBtn.classList.add("active");
-      modeChatBtn.classList.remove("active");
-      modeRagBtn.classList.remove("active");
-      sendLabel.textContent = "Generate";
-      inputEl.placeholder = "Describe the image you want...";
-      ragWrap.style.display = "none";
-      statusEl.textContent = "";
-    };
-
-    modeRagBtn.onclick = () => {
-      mode = "rag";
-      modeRagBtn.classList.add("active");
-      modeChatBtn.classList.remove("active");
-      modeImageBtn.classList.remove("active");
-      sendLabel.textContent = "Ask RAG";
-      inputEl.placeholder = "Ask a question about your files...";
-      ragWrap.style.display = "block";
-      statusEl.textContent = "";
-    };
-
-    // RAG upload handler
-    ragUploadBtn.onclick = async () => {
-      const file = ragFile.files?.[0];
-      if (!file) { ragUploadStatus.textContent = "Please choose a file."; return; }
-      ragUploadStatus.textContent = "Uploading & indexing...";
-      try {
+      ragUploadBtn.onclick = async () => {
+        const file = ragFile.files?.[0];
+        if (!file) {
+          ragUploadStatus.textContent = "Choose file.";
+          return;
+        }
+        ragUploadStatus.textContent = "Uploading...";
         const fd = new FormData();
         fd.append("file", file);
         fd.append("source", file.name);
-        const res = await fetch(API_BASE + "/api/rag/upload", { method: "POST", body: fd });
+        const res = await fetch(API_BASE + "/api/rag/upload", {
+          method: "POST",
+          body: fd,
+        });
         const data = await res.json();
-        if (res.ok && data.ok) {
-          ragUploadStatus.textContent = `Indexed ${data.chunks} chunks.`;
-        } else {
-          ragUploadStatus.textContent = data.detail || "Indexing failed.";
-        }
-      } catch (e) {
-        ragUploadStatus.textContent = "Error uploading.";
-      }
-    };
+        ragUploadStatus.textContent = res.ok
+          ? `Indexed ${data.chunks} chunks.`
+          : "Failed.";
+      };
 
-    // Attachments (chat mode)
-    attachBtn.onclick = () => fileInput.click();
-    fileInput.onchange = () => {
-      pendingFiles = Array.from(fileInput.files || []);
-      if (mode === "chat") {
-        if (pendingFiles.length) {
-          statusEl.innerHTML = "";
-          const frag = document.createDocumentFragment();
-          pendingFiles.forEach(f => {
-            const p = document.createElement("span");
-            p.className = "pill";
-            p.textContent = f.name;
-            frag.appendChild(p);
-          });
-          statusEl.appendChild(frag);
-        } else {
-          statusEl.textContent = "";
-        }
-      }
-    };
+      attachBtn.onclick = () => fileInput.click();
+      fileInput.onchange = () => {
+        pendingFiles = Array.from(fileInput.files || []);
+        if (pendingFiles.length)
+          statusEl.textContent = `Attached ${pendingFiles.length} file(s).`;
+        else statusEl.textContent = "";
+      };
 
-    // Submit handler for all modes
-    formEl.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const text = inputEl.value.trim();
-      if (!text && !(mode === "chat" && pendingFiles.length > 0)) return;
+      fineAdd.onclick = async () => {
+        if (!fineInput.value.trim() || !fineOutput.value.trim()) return;
+        const res = await fetch(API_BASE + "/api/finetune/add", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            input: fineInput.value,
+            output: fineOutput.value,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          fineStatus.textContent = `Added (${data.count} examples)`;
+          fineInput.value = "";
+          fineOutput.value = "";
+        } else fineStatus.textContent = "Error.";
+      };
 
-      if (mode === "chat") {
-        // أضف رسالة المستخدم (حتى لو بدون نص، لو فيه مرفقات)
-        const userText = text || (pendingFiles.length ? "(sent attachments)" : "");
-        messages.push({ role: "user", content: userText });
-        addMessage("user", userText);
-      } else {
-        addMessage("user", text);
-      }
+      formEl.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = inputEl.value.trim();
+        if (!text && !(mode === "chat" && pendingFiles.length > 0)) return;
+        addMessage("user", text || "(sent attachments)");
+        setLoading(true);
 
-      inputEl.value = "";
-      setLoading(true);
-
-      try {
-        if (mode === "chat") {
-          // لو فيه مرفقات → multipart لـ /api/chat-with-attachments
-          if (pendingFiles.length > 0) {
-            const fd = new FormData();
-            fd.append("messages_json", JSON.stringify(messages));
-            pendingFiles.forEach(f => fd.append("files", f));
-
-            const res = await fetch(API_BASE + "/api/chat-with-attachments", {
-              method: "POST",
-              body: fd
-            });
-            const data = await res.json();
-            const reply = data.reply ?? "(no reply)";
-            messages.push({ role: "assistant", content: reply });
-            addMessage("assistant", reply);
-
-            // تفريغ المرفقات
-            pendingFiles = [];
-            fileInput.value = "";
-            statusEl.textContent = "";
-          } else {
-            // بدون مرفقات → JSON لـ /api/chat
-            const res = await fetch(API_BASE + "/api/chat", {
+        try {
+          if (mode === "chat") {
+            if (pendingFiles.length > 0) {
+              const fd = new FormData();
+              fd.append("messages_json", JSON.stringify(messages));
+              pendingFiles.forEach((f) => fd.append("files", f));
+              const res = await fetch(API_BASE + "/api/chat-with-attachments", {
+                method: "POST",
+                body: fd,
+              });
+              const data = await res.json();
+              addMessage("assistant", data.reply ?? "(no reply)");
+              pendingFiles = [];
+              fileInput.value = "";
+              statusEl.textContent = "";
+            } else {
+              const res = await fetch(API_BASE + "/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ messages }),
+              });
+              const data = await res.json();
+              addMessage("assistant", data.reply ?? "(no reply)");
+            }
+          } else if (mode === "image") {
+            const res = await fetch(API_BASE + "/api/image", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ messages }),
+              body: JSON.stringify({ prompt: text }),
             });
             const data = await res.json();
-            const reply = data.reply ?? "(no reply)";
-            messages.push({ role: "assistant", content: reply });
-            addMessage("assistant", reply);
+            if (data.image_base64)
+              addMessage("assistant", "Here is your image:", data.image_base64);
+            else addMessage("assistant", "No image generated.");
+          } else if (mode === "rag") {
+            const res = await fetch(API_BASE + "/api/rag/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ question: text, top_k: 5 }),
+            });
+            const data = await res.json();
+            if (res.ok && data.reply)
+              addMessage(
+                "assistant",
+                data.reply +
+                  (data.sources?.length
+                    ? `\n\nSources: ${data.sources.join(", ")}`
+                    : "")
+              );
+            else addMessage("assistant", data.detail || "No answer.");
+          } else if (mode === "reminder") {
+            const res = await fetch(API_BASE + "/api/reminder", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                instruction: text,
+                email: reminderEmail.value,
+              }),
+            });
+            const data = await res.json();
+            if (res.ok && data.ok)
+              addMessage(
+                "assistant",
+                `✅ Reminder set for ${data.scheduled_for}\nTask: ${data.task}`
+              );
+            else
+              addMessage("assistant", data.detail || "Failed to set reminder.");
+          } else if (mode === "finetune") {
+            const res = await fetch(API_BASE + "/api/finetune/ask", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ prompt: text }),
+            });
+            const data = await res.json();
+            addMessage("assistant", data.reply || "No reply.");
           }
-        } else if (mode === "image") {
-          const res = await fetch(API_BASE + "/api/image", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt: text }),
-          });
-          const data = await res.json();
-          if (data.image_base64) {
-            addMessage("assistant", "Here is your image:", data.image_base64);
-          } else {
-            addMessage("assistant", "No image was generated.");
-          }
-        } else if (mode === "rag") {
-          const res = await fetch(API_BASE + "/api/rag/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question: text, top_k: 5 })
-          });
-          const data = await res.json();
-          if (res.ok && data.reply) {
-            const srcs = (data.sources || []).join(", ");
-            addMessage("assistant", data.reply + (srcs ? `\n\nSources: ${srcs}` : ""));
-          } else {
-            addMessage("assistant", data.detail || "No answer.");
-          }
+        } catch (err) {
+          console.error(err);
+          addMessage("assistant", "Error talking to the server.");
+        } finally {
+          setLoading(false);
+          inputEl.value = "";
         }
-      } catch (err) {
-        console.error(err);
-        addMessage("assistant", "Error talking to the server.");
-      } finally {
-        setLoading(false);
-      }
-    });
+      });
 
-    // autofocus
-    inputEl.focus();
-  </script>
-</body>
+      inputEl.focus();
+    </script>
+  </body>
 </html>
