@@ -146,6 +146,8 @@
       background: rgba(15,23,42,0.95);
       color: #f9fafb;
       outline: none;
+      min-height: 40px;
+      max-height: 160px;
     }
     textarea:focus {
       border-color: #6366f1;
@@ -169,7 +171,15 @@
       opacity: .6;
       cursor: default;
     }
-
+    .attach-btn {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: transparent;
+      color: #e5e7eb;
+      border: 1px solid rgba(148,163,184,0.5);
+      cursor: pointer;
+    }
     .generated-image {
       max-width: 260px;
       margin-top: 6px;
@@ -183,6 +193,17 @@
       color: #9ca3af;
       padding-left: 16px;
       padding-bottom: 6px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(148,163,184,0.35);
+      background: rgba(2,6,23,0.6);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      margin-right: 6px;
     }
   </style>
 </head>
@@ -201,9 +222,21 @@
     <div class="toolbar">
       <button id="mode-chat" class="active" type="button">💬 Chat mode</button>
       <button id="mode-image" type="button">🖼 Image mode</button>
+      <button id="mode-rag" type="button">📄 RAG mode</button>
+    </div>
+
+    <!-- RAG uploader (shown only in RAG mode) -->
+    <div id="rag-uploader" style="display:none; padding:10px 16px; border-top:1px solid rgba(148,163,184,0.35); background: rgba(2,6,23,0.95);">
+      <input type="file" id="rag-file" />
+      <button id="rag-upload-btn" class="send" type="button" style="height:32px; padding:0 12px;">Index file</button>
+      <small id="rag-upload-status" class="status" style="padding-left:8px;"></small>
     </div>
 
     <form id="form">
+      <!-- hidden file input for chat attachments -->
+      <input id="file-input" type="file" multiple style="display:none" />
+      <button id="attach-btn" type="button" class="attach-btn" aria-label="Attach files">📎</button>
+
       <textarea id="input" rows="1" placeholder="Type a message or image prompt..."></textarea>
       <button class="send" type="submit">
         <span id="send-label">Send</span> ➤
@@ -212,7 +245,7 @@
   </div>
 
   <script>
-    const API_BASE = ""; // same origin: /api/chat & /api/image
+    const API_BASE = ""; // same origin: /api/chat, /api/image, /api/rag/*
 
     const chatEl = document.getElementById("chat");
     const inputEl = document.getElementById("input");
@@ -220,9 +253,21 @@
     const statusEl = document.getElementById("status");
     const modeChatBtn = document.getElementById("mode-chat");
     const modeImageBtn = document.getElementById("mode-image");
+    const modeRagBtn = document.getElementById("mode-rag");
     const sendLabel = document.getElementById("send-label");
 
-    let mode = "chat"; // "chat" or "image"
+    // RAG elements
+    const ragWrap = document.getElementById("rag-uploader");
+    const ragFile = document.getElementById("rag-file");
+    const ragUploadBtn = document.getElementById("rag-upload-btn");
+    const ragUploadStatus = document.getElementById("rag-upload-status");
+
+    // Chat attachments
+    const fileInput = document.getElementById("file-input");
+    const attachBtn = document.getElementById("attach-btn");
+    let pendingFiles = [];
+
+    let mode = "chat"; // "chat" | "image" | "rag"
     let messages = [];
 
     function addMessage(role, content, imageBase64 = null) {
@@ -254,7 +299,11 @@
     function setLoading(isLoading) {
       formEl.querySelector("button.send").disabled = isLoading;
       statusEl.textContent = isLoading
-        ? (mode === "chat" ? "Gemini is thinking..." : "Gemini is generating an image...")
+        ? (mode === "chat"
+            ? "Gemini is thinking..."
+            : mode === "image"
+              ? "Gemini is generating an image..."
+              : "RAG is searching your files...")
         : "";
     }
 
@@ -263,26 +312,88 @@
       mode = "chat";
       modeChatBtn.classList.add("active");
       modeImageBtn.classList.remove("active");
+      modeRagBtn.classList.remove("active");
       sendLabel.textContent = "Send";
       inputEl.placeholder = "Type a message...";
+      ragWrap.style.display = "none";
+      statusEl.textContent = pendingFiles.length ? `Attached ${pendingFiles.length} file(s).` : "";
     };
 
     modeImageBtn.onclick = () => {
       mode = "image";
       modeImageBtn.classList.add("active");
       modeChatBtn.classList.remove("active");
+      modeRagBtn.classList.remove("active");
       sendLabel.textContent = "Generate";
       inputEl.placeholder = "Describe the image you want...";
+      ragWrap.style.display = "none";
+      statusEl.textContent = "";
     };
 
+    modeRagBtn.onclick = () => {
+      mode = "rag";
+      modeRagBtn.classList.add("active");
+      modeChatBtn.classList.remove("active");
+      modeImageBtn.classList.remove("active");
+      sendLabel.textContent = "Ask RAG";
+      inputEl.placeholder = "Ask a question about your files...";
+      ragWrap.style.display = "block";
+      statusEl.textContent = "";
+    };
+
+    // RAG upload handler
+    ragUploadBtn.onclick = async () => {
+      const file = ragFile.files?.[0];
+      if (!file) { ragUploadStatus.textContent = "Please choose a file."; return; }
+      ragUploadStatus.textContent = "Uploading & indexing...";
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("source", file.name);
+        const res = await fetch(API_BASE + "/api/rag/upload", { method: "POST", body: fd });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          ragUploadStatus.textContent = `Indexed ${data.chunks} chunks.`;
+        } else {
+          ragUploadStatus.textContent = data.detail || "Indexing failed.";
+        }
+      } catch (e) {
+        ragUploadStatus.textContent = "Error uploading.";
+      }
+    };
+
+    // Attachments (chat mode)
+    attachBtn.onclick = () => fileInput.click();
+    fileInput.onchange = () => {
+      pendingFiles = Array.from(fileInput.files || []);
+      if (mode === "chat") {
+        if (pendingFiles.length) {
+          statusEl.innerHTML = "";
+          const frag = document.createDocumentFragment();
+          pendingFiles.forEach(f => {
+            const p = document.createElement("span");
+            p.className = "pill";
+            p.textContent = f.name;
+            frag.appendChild(p);
+          });
+          statusEl.appendChild(frag);
+        } else {
+          statusEl.textContent = "";
+        }
+      }
+    };
+
+    // Submit handler for all modes
     formEl.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = inputEl.value.trim();
-      if (!text) return;
+      if (!text && !(mode === "chat" && pendingFiles.length > 0)) return;
 
       if (mode === "chat") {
-        messages.push({ role: "user", content: text });
-        addMessage("user", text);
+        // أضف رسالة المستخدم (حتى لو بدون نص، لو فيه مرفقات)
+        const userText = text || (pendingFiles.length ? "(sent attachments)" : "");
+        messages.push({ role: "user", content: userText });
+        addMessage("user", userText);
       } else {
         addMessage("user", text);
       }
@@ -292,16 +403,38 @@
 
       try {
         if (mode === "chat") {
-          const res = await fetch(API_BASE + "/api/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages }),
-          });
-          const data = await res.json();
-          const reply = data.reply ?? "(no reply)";
-          messages.push({ role: "assistant", content: reply });
-          addMessage("assistant", reply);
-        } else {
+          // لو فيه مرفقات → multipart لـ /api/chat-with-attachments
+          if (pendingFiles.length > 0) {
+            const fd = new FormData();
+            fd.append("messages_json", JSON.stringify(messages));
+            pendingFiles.forEach(f => fd.append("files", f));
+
+            const res = await fetch(API_BASE + "/api/chat-with-attachments", {
+              method: "POST",
+              body: fd
+            });
+            const data = await res.json();
+            const reply = data.reply ?? "(no reply)";
+            messages.push({ role: "assistant", content: reply });
+            addMessage("assistant", reply);
+
+            // تفريغ المرفقات
+            pendingFiles = [];
+            fileInput.value = "";
+            statusEl.textContent = "";
+          } else {
+            // بدون مرفقات → JSON لـ /api/chat
+            const res = await fetch(API_BASE + "/api/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ messages }),
+            });
+            const data = await res.json();
+            const reply = data.reply ?? "(no reply)";
+            messages.push({ role: "assistant", content: reply });
+            addMessage("assistant", reply);
+          }
+        } else if (mode === "image") {
           const res = await fetch(API_BASE + "/api/image", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -312,6 +445,19 @@
             addMessage("assistant", "Here is your image:", data.image_base64);
           } else {
             addMessage("assistant", "No image was generated.");
+          }
+        } else if (mode === "rag") {
+          const res = await fetch(API_BASE + "/api/rag/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: text, top_k: 5 })
+          });
+          const data = await res.json();
+          if (res.ok && data.reply) {
+            const srcs = (data.sources || []).join(", ");
+            addMessage("assistant", data.reply + (srcs ? `\n\nSources: ${srcs}` : ""));
+          } else {
+            addMessage("assistant", data.detail || "No answer.");
           }
         }
       } catch (err) {
