@@ -242,7 +242,7 @@
         <button id="mode-finetune" type="button">🧠 Finetune</button>
       </div>
 
-      <!-- RAG uploader -->
+    
       <div
         id="rag-uploader"
         style="
@@ -538,6 +538,7 @@
         const text = inputEl.value.trim();
         if (!text && !(mode === "chat" && pendingFiles.length > 0)) return;
         addMessage("user", text || "(sent attachments)");
+        messages.push({ role: "user", content: text });  
         setLoading(true);
 
         try {
@@ -603,7 +604,7 @@
             if (res.ok && data.ok)
               addMessage(
                 "assistant",
-                `✅ Reminder set for ${data.scheduled_for}\nTask: ${data.task}`
+                ` Reminder set for ${data.scheduled_for}\nTask: ${data.task}`
               );
             else
               addMessage("assistant", data.detail || "Failed to set reminder.");

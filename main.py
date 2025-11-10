@@ -22,14 +22,14 @@ from huggingface_hub import InferenceClient
 import base64, io
 from fastapi import HTTPException
 
-# ---- إعداد العميل ----
+
 api_key = "AIzaSyCRG9cQhFmJ_XOOf1Qgic3h_BwOoMdZpVM"
 if not api_key:
     raise RuntimeError("GEMINI_API_KEY is not set. Run: setx GEMINI_API_KEY 'your_key_here'")
 
 client = genai.Client(api_key=api_key)
 
-# ---- إنشاء التطبيق ----
+
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
@@ -38,7 +38,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ---- النماذج ----
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -55,24 +55,28 @@ class ImageRequest(BaseModel):
 class ImageResponse(BaseModel):
     image_base64: str
 
-# ---- نقطة المحادثة ----
+
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
     try:
-        # حوّل الرسائل لهيكل contents الصحيح
+     
+        if not req.messages or all(not m.content.strip() for m in req.messages):
+            raise HTTPException(status_code=400, detail="No messages or empty content provided.")
+
+     
         contents = []
         for m in req.messages:
             parts = []
-            if m.content:
+            if m.content and m.content.strip():
                 parts.append({"text": m.content})
             contents.append({"role": m.role, "parts": parts or [{"text": ""}]})
+
 
         resp = client.models.generate_content(
             model="gemini-2.0-flash",
             contents=contents
         )
 
-        # استخراج نص الرد بشكل متين
         reply = ""
         if getattr(resp, "candidates", None):
             cand = resp.candidates[0]
@@ -81,29 +85,22 @@ def chat(req: ChatRequest):
                     if hasattr(p, "text") and p.text:
                         reply += p.text
         if not reply:
-            # أحيانًا resp.text بتكون موجودة؛ نجربها
-            reply = getattr(resp, "text", "") or ""
-
-        if not reply:
-            reply = "(no reply)"
+            reply = getattr(resp, "text", "") or "(no reply)"
 
         return ChatResponse(reply=reply)
 
     except Exception as e:
-        # اطبع الاستثناء كاملًا عشان تعرف السبب الحقيقي في اللوج
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
-
-# ---- نقطة إنشاء الصور ----
 @app.post("/api/image", response_model=ImageResponse)
 def generate_image(req: ImageRequest):
     """
     Generate image using BriaAI FIBO (requires HF_TOKEN).
     """
     try:
-        hf_token = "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"
+        hf_token = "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"
         if not hf_token:
             raise HTTPException(status_code=500, detail="HF_TOKEN not set. Run: setx HF_TOKEN your_token_here")
 
@@ -128,9 +125,7 @@ def generate_image(req: ImageRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# ====== إضافات RAG على Mongo Atlas Search (knnBeta) ======
 
-# Imports إضافية لـ RAG
 import io as _io
 import re as _re
 from typing import Optional
@@ -521,5 +516,4 @@ def ask_example(data: dict):
     return {"reply": reply}
 
 
-# ---- واجهة الويب ----
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
